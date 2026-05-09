@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resized Cloud Upload</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; padding: 40px; background-color: #f4f4f9; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); display: inline-block; }
+        #preview { margin-top: 20px; border: 3px solid #ddd; border-radius: 8px; display: none; width: 512px; height: 384px; object-fit: cover; }
+        .upload-btn { padding: 12px 24px; background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        .upload-btn:hover { background: #218838; }
+        input[type="file"] { margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Upload & Auto-Resize</h2>
+        <p>Image will be resized to <b>1024 x 768</b></p>
+        
+        <input type="file" id="file-input" accept="image/*">
+        <br>
+        <button class="upload-btn" onclick="uploadAndResize()">Upload to Cloud</button>
+
+        <p id="status"></p>
+        <img id="preview" src="" alt="Resized Preview">
+    </div>
+
+    <script>
+        const CLOUD_NAME = "your_cloud_name"; 
+        const UPLOAD_PRESET = "your_unsigned_preset";
+
+        async function uploadAndResize() {
+            const fileInput = document.getElementById('file-input');
+            const status = document.getElementById('status');
+            const preview = document.getElementById('preview');
+
+            if (fileInput.files.length === 0) return alert("Select a file!");
+
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            
+            formData.append('file', file);
+            formData.append('upload_preset', UPLOAD_PRESET);
+            
+            // THESE LINES ADD THE RESIZING INSTRUCTIONS
+            formData.append('width', 1024);
+            formData.append('height', 768);
+            formData.append('crop', 'fill'); // 'fill' crops it to fit exactly without stretching
+
+            status.innerText = "Processing and Uploading...";
+
+            try {
+                const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.secure_url) {
+                    status.innerText = "Done! Image is now 1024x768.";
+                    preview.src = data.secure_url;
+                    preview.style.display = "block";
+                }
+            } catch (error) {
+                status.innerText = "Error!";
+            }
+        }
+    </script>
+</body>
+</html>
